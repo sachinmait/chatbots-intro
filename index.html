@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Lab: Chatbots & NLP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Neobrutalism Style Customizations - Referencing provided image for color palette and aesthetic */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F4E9; /* Off-white from palette */
+            color: #000000; /* Black from palette */
+        }
+
+        .mono-font {
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .neo-card {
+            background-color: #FFFFFF;
+            border: 3px solid #000000;
+            box-shadow: 8px 8px 0px #000000;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .neo-button {
+            border: 3px solid #000000;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 4px 4px 0px #000000;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        
+        .neo-button:disabled {
+            background-color: #d4d4d4;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .neo-button:hover:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #000000;
+        }
+
+        .neo-button:active:not(:disabled) {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px #000000;
+        }
+        
+        /* Quiz feedback styles */
+        .quiz-option.correct {
+            background-color: #99E885; /* Light green from palette */
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px #000000;
+        }
+
+        .quiz-option.incorrect {
+            background-color: #FE90E8; /* Pink from palette */
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px #000000;
+        }
+        
+        .feedback { display: none; border: 3px solid #000000; margin-top: 1rem; padding: 1rem; }
+        .feedback.visible { display: block; }
+        .feedback.correct { background-color: #COF7FE; } /* Light blue from palette */
+        .feedback.incorrect { background-color: #FFD2D2; } /* A softer red, for contrast */
+
+        h1, h2, h3 { font-weight: 700; }
+
+        @keyframes border-dance {
+            0% { border-color: #FE90E8; } /* Pink */
+            25% { border-color: #COF7FE; } /* Light blue */
+            50% { border-color: #99E885; } /* Light green */
+            75% { border-color: #F7CB46; } /* Yellow */
+            100% { border-color: #FE90E8; } /* Pink */
+        }
+        .header-border { border: 4px solid; animation: border-dance 5s infinite; }
+        
+        /* Tab Styles */
+        .tab-button {
+            border: 3px solid #000000;
+            border-bottom: none;
+            background-color: #F8F4E9; /* Off-white */
+            box-shadow: 4px 0px 0px #000000;
+        }
+        .tab-button[aria-selected="true"] {
+            background-color: #FFFFFF;
+            box-shadow: 8px -4px 0px #000000;
+            transform: translateY(4px);
+        }
+        .tab-panel {
+            display: none;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+        
+        /* Chatbot Styles */
+        .chat-window {
+            height: 350px;
+            background-color: #e2e8f0; /* Softer gray */
+            border: 3px solid #000000;
+        }
+        .chat-message {
+            max-width: 75%;
+            padding: 8px 12px;
+            border-radius: 8px; /* Slightly softer corners */
+            border: 2px solid #000000;
+            box-shadow: 2px 2px 0px #000000;
+        }
+        .user-message {
+            background-color: #FFDC8B; /* Light orange from palette */
+            align-self: flex-end;
+        }
+        .bot-message {
+            background-color: #COF7FE; /* Light blue from palette */
+            align-self: flex-start;
+        }
+
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+
+        <!-- Header --><header class="neo-card header-border text-center p-6 mb-12 bg-[#F7CB46]"> <!-- Yellow from palette --><h1 class="text-2xl md:text-4xl uppercase tracking-widest mono-font">Interactive Lab</h1>
+            <p class="text-lg md:text-xl mt-2">Chatbots: NLP for Human-Computer Interaction</p>
+        </header>
+
+        <!-- Tabs Navigation --><div role="tablist" aria-label="Chatbot Lab Modules" class="flex flex-wrap gap-2 -mb-px">
+            <button role="tab" aria-selected="true" aria-controls="panel-1" id="tab-1" class="tab-button text-sm md:text-base font-bold p-3 px-6 mono-font rounded-t-lg -ml-1">Core Concepts</button>
+            <button role="tab" aria-selected="false" aria-controls="panel-2" id="tab-2" class="tab-button text-sm md:text-base font-bold p-3 px-6 mono-font rounded-t-lg">Non-NLP Bots</button>
+            <button role="tab" aria-selected="false" aria-controls="panel-3" id="tab-3" class="tab-button text-sm md:text-base font-bold p-3 px-6 mono-font rounded-t-lg bg-[#99E885]">Rule-Based Bots</button> <!-- Light green from palette --><button role="tab" aria-selected="false" aria-controls="panel-4" id="tab-4" class="tab-button text-sm md:text-base font-bold p-3 px-6 mono-font rounded-t-lg">Smart vs. Scripted</button>
+        </div>
+
+        <!-- Tab Panels --><div>
+            <!-- Panel 1: Core Concepts --><div id="panel-1" role="tabpanel" tabindex="0" aria-labelledby="tab-1" class="tab-panel active neo-card p-6 md:p-8">
+                <h2 class="text-2xl mb-4 mono-font">Understanding the Core Distinction</h2>
+                <p class="mb-4">Chatbots are a foundational application within the field of Natural Language Processing (NLP). They enable computers to interact with humans in a conversational way, streamlining tasks and enhancing user experiences across various industries.</p>
+                <p class="mb-6">However, a critical insight for anyone exploring chatbots is this: <strong class="bg-[#FFDC8B] px-1">not all chatbots leverage NLP</strong>. Some operate on simpler, predefined rules, while others employ sophisticated AI. The choice of technology heavily depends on the complexity of the interaction required and the specific goals of the chatbot.</p>
+
+                <div class="quiz-container border-t-2 border-dashed border-black pt-6" data-quiz-id="core-distinction">
+                    <h3 class="text-lg font-bold mb-4 mono-font">CONCEPT CHECK: NLP Necessity</h3>
+                    <p class="mb-4">"For a chatbot to function effectively, it is an absolute requirement that it uses Natural Language Processing (NLP)."</p>
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button class="quiz-option neo-button w-full p-4 bg-[#FE90E8]">True</button> <!-- Pink --><button class="quiz-option neo-button w-full p-4 bg-[#F7CB46]" data-correct="true">False</button> <!-- Yellow --></div>
+                    <div class="feedback mt-4 p-4"><p class="font-bold mono-font"></p><p class="explanation"></p></div>
+                </div>
+            </div>
+
+            <!-- Panel 2: Non-NLP Bots --><div id="panel-2" role="tabpanel" tabindex="0" aria-labelledby="tab-2" class="tab-panel neo-card p-6 md:p-8">
+                <h2 class="text-2xl mb-4 mono-font">Non-NLP Chatbots: Simplicity and Structure</h2>
+                <p class="mb-4">Before diving into advanced AI, it's essential to understand chatbots that operate without the complexities of Natural Language Processing. These bots excel in structured environments where interactions are predictable and limited.</p>
+                <p class="mb-6">Non-NLP chatbots primarily fall into two categories: <strong>Menu-driven</strong> and <strong>Keyword-based</strong>. Both are designed for clarity and efficiency in specific use cases, often where a sophisticated understanding of human language isn't necessary.</p>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="quiz-container border-2 border-black p-4" data-quiz-id="non-nlp-A">
+                        <h3 class="text-lg font-bold mb-2 mono-font">MENU-DRIVEN CHATBOTS</h3>
+                        <p class="mb-4 text-sm">These bots present users with a predefined list of options, typically numbered or explicitly stated. Users select their desired path by clicking, typing a number, or speaking a specific phrase. They are common in interactive voice response (IVR) systems.</p>
+                        <p class="mb-4 text-sm font-bold">Consider: You call a customer service line and hear, "Press 1 for Sales, Press 2 for Support." What type of chatbot structure is this?</p>
+                        <div class="flex flex-col gap-4"><button class="quiz-option neo-button w-full p-3 text-sm bg-[#99E885]" data-correct="true">Menu-driven</button><button class="quiz-option neo-button w-full p-3 text-sm bg-[#FE90E8]">Keyword-based</button></div>
+                        <div class="feedback mt-4 p-3 text-sm"><p class="font-bold mono-font"></p><p class="explanation"></p></div>
+                    </div>
+                    <div class="quiz-container border-2 border-black p-4" data-quiz-id="non-nlp-B">
+                        <h3 class="text-lg font-bold mb-2 mono-font">KEYWORD-BASED CHATBOTS</h3>
+                        <p class="mb-4 text-sm">Keyword-based bots operate by scanning user input for specific trigger words or phrases. When a match is found, a predefined response associated with that keyword is delivered. They don't 'understand' the full sentence, only the presence of the keyword.</p>
+                        <p class="mb-4 text-sm font-bold">Consider: You type "order status" into a website's chat. The bot instantly replies with tracking information. What type of chatbot is at play here?</p>
+                        <div class="flex flex-col gap-4"><button class="quiz-option neo-button w-full p-3 text-sm bg-[#99E885]">Menu-driven</button><button class="quiz-option neo-button w-full p-3 text-sm bg-[#FE90E8]" data-correct="true">Keyword-based</button></div>
+                         <div class="feedback mt-4 p-3 text-sm"><p class="font-bold mono-font"></p><p class="explanation"></p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 3: Rule Based Bots (formerly Live Demos) --><div id="panel-3" role="tabpanel" tabindex="0" aria-labelledby="tab-3" class="tab-panel neo-card p-6 md:p-8 bg-[#COF7FE]"> <!-- Light blue from palette --><h2 class="text-2xl mb-4 mono-font">Rule-Based Bots: Logic in Action</h2>
+                 <p class="mb-4">Rule-based chatbots are a fundamental type of script-based bot. They follow explicit, predefined sets of rules and patterns to determine their responses. These rules are hardcoded, meaning the bot will always react in the same way to a given input.</p>
+                 <p class="mb-6">This makes them highly predictable and reliable for specific, well-defined tasks, but also limits their flexibility significantly. They don't learn or adapt; they simply execute their programmed logic. Interact with the two examples below to see their rule-based nature in action.</p>
+                 <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Pizza Bot --><div>
+                        <h3 class="text-xl font-bold mb-2 mono-font">Pizza Bot 3000</h3>
+                        <p class="text-sm mb-4">Try asking about: <span class="bg-[#FFDC8B] px-1">menu</span>, <span class="bg-[#FFDC8B] px-1">toppings</span>, <span class="bg-[#FFDC8B] px-1">hours</span>, <span class="bg-[#FFDC8B] px-1">delivery</span></p>
+                        <div class="chat-window p-4 flex flex-col gap-3 overflow-y-auto" id="pizza-chat-log">
+                            <div class="chat-message bot-message">Welcome to Pizza Bot 3000! How can I help?</div>
+                        </div>
+                        <div class="flex gap-2 mt-2">
+                            <input type="text" id="pizza-input" class="flex-grow border-2 border-black p-2 rounded-md" placeholder="Type here...">
+                            <button id="pizza-send" class="neo-button bg-[#FE90E8] px-4">Send</button> <!-- Pink --></div>
+                    </div>
+                    <!-- FAQ Bot --><div>
+                        <h3 class="text-xl font-bold mb-2 mono-font">Simple FAQ Bot</h3>
+                         <p class="text-sm mb-4">Try asking about: <span class="bg-[#FFDC8B] px-1">shipping</span>, <span class="bg-[#FFDC8B] px-1">returns</span>, <span class="bg-[#FFDC8B] px-1">contact</span>, <span class="bg-[#FFDC8B] px-1">payment</span></p>
+                        <div class="chat-window p-4 flex flex-col gap-3 overflow-y-auto" id="faq-chat-log">
+                            <div class="chat-message bot-message">Hello! I can answer questions about shipping, returns, contact, or payment.</div>
+                        </div>
+                        <div class="flex gap-2 mt-2">
+                            <input type="text" id="faq-input" class="flex-grow border-2 border-black p-2 rounded-md" placeholder="Type here...">
+                            <button id="faq-send" class="neo-button bg-[#F7CB46] px-4">Send</button> <!-- Yellow --></div>
+                    </div>
+                 </div>
+            </div>
+
+            <!-- Panel 4: Smart vs Scripted (formerly Panel 3) --><div id="panel-4" role="tabpanel" tabindex="0" aria-labelledby="tab-4" class="tab-panel neo-card p-6 md:p-8">
+                <h2 class="text-2xl mb-4 mono-font">Smart vs. Scripted Chatbots: A Deeper Dive</h2>
+                <p class="mb-4">Chatbots can generally be categorized into two broad types based on their underlying intelligence and complexity:</p>
+                <ul class="list-disc list-inside mb-6 space-y-2">
+                    <li><strong>Script-based Chatbots:</strong> These bots follow a rigid set of pre-written instructions or 'scripts.' They excel at predictable, repetitive tasks where the range of user input is known. They do not utilize machine learning or NLP to understand context. Examples include the rule-based and retrieval-based bots.</li>
+                    <li><strong>Smart Chatbots:</strong> These are more sophisticated, leveraging AI (including NLP and Machine Learning) to understand intent, learn from interactions, and generate dynamic responses. They can recognize feelings, adapt to situations, and provide a more natural, human-like conversation.</li>
+                </ul>
+                
+                <div class="quiz-container border-t-2 border-dashed border-black pt-6" data-quiz-id="categories">
+                    <h3 class="text-lg font-bold mb-4 mono-font">CONCEPT CHECK: CATEGORIZATION</h3>
+                    <p class="mb-4">Consider a chatbot for an online clothing store. It can tell you about available sizes and colors by pulling data from its system. However, if you ask it to "design a new outfit for me," it responds, "I'm sorry, I can only provide information about existing products." Into which primary category does this chatbot fall?</p>
+                    <div class="flex flex-col gap-4">
+                        <button class="quiz-option neo-button w-full p-4 bg-[#FE90E8]" data-correct="true">Script-based Chatbot</button> <!-- Pink --><button class="quiz-option neo-button w-full p-4 bg-[#F7CB46]">Smart Chatbot</button> <!-- Yellow --></div>
+                    <div class="feedback mt-4 p-4"><p class="font-bold mono-font"></p><p class="explanation"></p></div>
+                </div>
+
+                <h3 class="text-xl font-bold mt-8 mb-4 mono-font">Types of Smart Chatbots</h3>
+                <ul class="list-disc list-inside mb-6 space-y-2">
+                    <li><strong>Generative Chatbots (Virtual Assistants):</strong> These are the most advanced, capable of generating novel, contextually relevant responses using complex NLP and ML models. Think Google Assistant, Siri, or Alexa.</li>
+                    <li><strong>Social Chatbots:</strong> Designed primarily for entertainment, mimicking human conversation to create engaging experiences. While some might be simple scripts, advanced ones incorporate NLP for more dynamic interactions in gaming or companion apps.</li>
+                </ul>
+
+                <div class="quiz-container border-t-2 border-dashed border-black pt-6" data-quiz-id="developer-choice">
+                    <h3 class="text-lg font-bold mb-4 mono-font">DEVELOPER'S DILEMMA: FINAL CHALLENGE</h3>
+                    <p class="mb-4">You are developing a chatbot for an educational platform. This bot needs to understand complex student questions, explain difficult concepts in multiple ways, and adapt its teaching style based on the student's learning progress. Which type of chatbot would be the MOST appropriate for this advanced scenario?</p>
+                    <div class="flex flex-col gap-4">
+                        <button class="quiz-option neo-button w-full p-4 bg-[#FE90E8]">Rule-based Chatbot</button> <!-- Pink --><button class="quiz-option neo-button w-full p-4 bg-[#F7CB46]">Keyword-based Chatbot</button> <!-- Yellow --><button class="quiz-option neo-button w-full p-4 bg-[#99E885]" data-correct="true">Generative / Smart Chatbot</button> <!-- Light green --></div>
+                    <div class="feedback mt-4 p-4"><p class="font-bold mono-font"></p><p class="explanation"></p></div>
+                </div>
+
+                <!-- Lab Complete button for the final tab --><footer class="text-center p-6 mt-12">
+                    <p class="text-2xl font-bold neo-card p-4 bg-[#99E885] mono-font">LAB COMPLETE</p> <!-- Light green --><p class="text-sm mt-4 text-gray-600">You have finished the interactive lab on chatbots.</p>
+                </footer>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- TAB LOGIC ---
+            const tabs = document.querySelectorAll('[role="tab"]');
+            const panels = document.querySelectorAll('[role="tabpanel"]');
+            
+            function activateTab(tabId) {
+                tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
+                panels.forEach(p => p.classList.remove('active'));
+
+                const currentTab = document.getElementById(tabId);
+                const targetPanelId = currentTab.getAttribute('aria-controls');
+                const targetPanel = document.getElementById(targetPanelId);
+
+                currentTab.setAttribute('aria-selected', 'true');
+                targetPanel.classList.add('active');
+            }
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => activateTab(tab.id));
+            });
+            // Activate the first tab by default
+            activateTab('tab-1');
+
+
+            // --- QUIZ LOGIC ---
+            const quizContainers = document.querySelectorAll('.quiz-container');
+            quizContainers.forEach(container => {
+                const options = container.querySelectorAll('.quiz-option');
+                options.forEach(option => {
+                    option.addEventListener('click', () => {
+                        options.forEach(btn => btn.disabled = true);
+                        const isCorrect = option.hasAttribute('data-correct');
+                        const feedbackBox = container.querySelector('.feedback');
+                        const feedbackText = feedbackBox.querySelector('.font-bold');
+                        const explanationText = feedbackBox.querySelector('.explanation');
+                        
+                        if (isCorrect) {
+                            option.classList.add('correct');
+                            feedbackBox.classList.add('visible', 'correct');
+                            feedbackText.textContent = 'CORRECT!';
+                        } else {
+                            option.classList.add('incorrect');
+                            feedbackBox.classList.add('visible', 'incorrect');
+                            feedbackText.textContent = 'INCORRECT';
+                            const correctOption = container.querySelector('[data-correct="true"]');
+                            if (correctOption) correctOption.classList.add('correct');
+                        }
+                        setQuizExplanation(container.dataset.quizId, explanationText);
+                    });
+                });
+            });
+            
+            function setQuizExplanation(quizId, element) {
+                 const explanations = {
+                    'core-distinction': "This is False. Many simple chatbots function perfectly without advanced NLP, relying on predefined rules or keyword matching.",
+                    'non-nlp-A': "This is a Menu-driven chatbot. It guides the user through predefined choices, making interaction very structured.",
+                    'non-nlp-B': "This is a Keyword-based chatbot. It triggers responses based on specific words found in the user's input, without full language understanding.",
+                    'categories': "This describes a Script-based chatbot. It follows a predefined program and cannot generate novel responses for unexpected inputs.",
+                    'developer-choice': "For this complex scenario, a Generative/Smart Chatbot is essential. It requires deep understanding, adaptive learning, and the ability to generate new explanations, which only advanced AI can provide."
+                 };
+                 element.textContent = explanations[quizId] || "Well done!";
+            }
+
+            // --- CHATBOT LOGIC ---
+            function setupChatbot(inputId, sendId, logId, responses) {
+                const input = document.getElementById(inputId);
+                const sendBtn = document.getElementById(sendId);
+                const log = document.getElementById(logId);
+
+                function sendMessage() {
+                    const userText = input.value.trim();
+                    if (!userText) return;
+
+                    appendMessage(userText, 'user', log);
+                    input.value = '';
+
+                    setTimeout(() => {
+                        const botResponse = getBotResponse(userText, responses);
+                        appendMessage(botResponse, 'bot', log);
+                    }, 500);
+                }
+
+                sendBtn.addEventListener('click', sendMessage);
+                input.addEventListener('keyup', (e) => {
+                    if (e.key === 'Enter') sendMessage();
+                });
+            }
+
+            function appendMessage(text, sender, log) {
+                const msgDiv = document.createElement('div');
+                msgDiv.classList.add('chat-message', sender === 'user' ? 'user-message' : 'bot-message');
+                msgDiv.textContent = text;
+                log.appendChild(msgDiv);
+                log.scrollTop = log.scrollHeight;
+            }
+
+            function getBotResponse(text, responses) {
+                const lowerText = text.toLowerCase();
+                for (const keyword in responses) {
+                    if (lowerText.includes(keyword)) {
+                        return responses[keyword];
+                    }
+                }
+                return responses.default;
+            }
+
+            // Pizza Bot Responses
+            const pizzaResponses = {
+                'menu': 'We have Pepperoni, Margherita, and Veggie Supreme pizzas.',
+                'topping': 'Our toppings include extra cheese, mushrooms, onions, and olives.',
+                'hour': 'We are open from 11 AM to 10 PM daily.',
+                'delivery': 'Delivery usually takes 30-45 minutes.',
+                'default': "Sorry, I can only provide information about our menu, toppings, hours, or delivery. Please try one of those keywords!"
+            };
+            setupChatbot('pizza-input', 'pizza-send', 'pizza-chat-log', pizzaResponses);
+
+            // FAQ Bot Responses
+            const faqResponses = {
+                'shipping': 'Standard shipping takes 3-5 business days. Express shipping is 1-2 days.',
+                'return': 'You can return items within 30 days for a full refund. Please visit our "Returns Policy" page for details.',
+                'contact': 'You can contact us via email at support@example.com or call our helpline at 555-1234.',
+                'payment': 'We accept all major credit cards (Visa, Mastercard, Amex) and PayPal. Other payment options may be available at checkout.',
+                'default': "I can only help with questions about shipping, returns, contact, or payment. Please use one of those keywords."
+            };
+            setupChatbot('faq-input', 'faq-send', 'faq-chat-log', faqResponses);
+        });
+    </script>
+
+</body>
+</html>
+
